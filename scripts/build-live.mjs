@@ -516,6 +516,8 @@ ${stamp(lang)}`;
 
 // Pairs every URL with its translations: `x/` <-> `zh-CN/x/`, plus configured static pairs.
 export function alternatesFor(path) {
+  const homes = { ...config.home, ...Object.fromEntries(introductions.map(([lang]) => [lang,lang + '/'])) };
+  if (Object.values(homes).includes(path)) return {...homes, 'x-default': config.home.en};
   const configured = (config.alternates || {})[path];
   if (configured) return configured;
   for (const home of Object.values(config.home)) if (path === home) return null;
@@ -597,6 +599,222 @@ async function liveSnapshot() {
   }
 }
 
+// Short translated introductions. Wiki articles and discussions retain their source language.
+const introductions = [
+  [
+    "zh-TW",
+    "繁體中文",
+    "讓獨立管理的叢集建立對等連線。",
+    "文件",
+    "社群",
+    "原始碼"
+  ],
+  [
+    "es",
+    "Español",
+    "Conecta clústeres independientes sin centralizar su administración.",
+    "Documentación",
+    "Comunidad",
+    "Código fuente"
+  ],
+  [
+    "ar",
+    "العربية",
+    "اربط مجموعات مستقلة مع احتفاظ كل منها بإدارتها الخاصة.",
+    "التوثيق",
+    "المجتمع",
+    "الشيفرة المصدرية"
+  ],
+  [
+    "hi",
+    "हिन्दी",
+    "अलग-अलग प्रबंधन वाले क्लस्टरों को सीधे जोड़ें।",
+    "दस्तावेज़",
+    "समुदाय",
+    "स्रोत कोड"
+  ],
+  [
+    "pt-BR",
+    "Português",
+    "Conecte clusters que mantêm sua própria administração.",
+    "Documentação",
+    "Comunidade",
+    "Código-fonte"
+  ],
+  [
+    "bn",
+    "বাংলা",
+    "স্বাধীনভাবে পরিচালিত ক্লাস্টারগুলোর মধ্যে সরাসরি সংযোগ তৈরি করুন।",
+    "নথি",
+    "সম্প্রদায়",
+    "সোর্স কোড"
+  ],
+  [
+    "ru",
+    "Русский",
+    "Соединяйте кластеры, сохраняя независимое управление каждым из них.",
+    "Документация",
+    "Сообщество",
+    "Исходный код"
+  ],
+  [
+    "ja",
+    "日本語",
+    "独立して管理するクラスター間にピア接続を確立します。",
+    "ドキュメント",
+    "コミュニティ",
+    "ソースコード"
+  ],
+  [
+    "fr",
+    "Français",
+    "Reliez des clusters tout en préservant leur autonomie de gestion.",
+    "Documentation",
+    "Communauté",
+    "Code source"
+  ],
+  [
+    "de",
+    "Deutsch",
+    "Verbinden Sie unabhängig verwaltete Cluster direkt miteinander.",
+    "Dokumentation",
+    "Community",
+    "Quellcode"
+  ],
+  [
+    "ko",
+    "한국어",
+    "독립적으로 관리되는 클러스터 간에 피어링을 설정합니다.",
+    "문서",
+    "커뮤니티",
+    "소스 코드"
+  ],
+  [
+    "id",
+    "Bahasa Indonesia",
+    "Hubungkan klaster yang dikelola secara mandiri.",
+    "Dokumentasi",
+    "Komunitas",
+    "Kode sumber"
+  ],
+  [
+    "tr",
+    "Türkçe",
+    "Bağımsız yönetilen kümeler arasında eş bağlantısı kurun.",
+    "Belgeler",
+    "Topluluk",
+    "Kaynak kodu"
+  ],
+  [
+    "vi",
+    "Tiếng Việt",
+    "Kết nối ngang hàng các cụm được quản lý độc lập.",
+    "Tài liệu",
+    "Cộng đồng",
+    "Mã nguồn"
+  ],
+  [
+    "it",
+    "Italiano",
+    "Collega cluster mantenendo la gestione indipendente di ciascuno.",
+    "Documentazione",
+    "Comunità",
+    "Codice sorgente"
+  ],
+  [
+    "fa",
+    "فارسی",
+    "خوشه‌هایی با مدیریت مستقل را به یکدیگر متصل کنید.",
+    "مستندات",
+    "انجمن",
+    "کد منبع"
+  ],
+  [
+    "ur",
+    "اردو",
+    "آزادانہ انتظام والے کلسٹرز کو براہ راست جوڑیں۔",
+    "دستاویزات",
+    "برادری",
+    "سورس کوڈ"
+  ],
+  [
+    "th",
+    "ไทย",
+    "เชื่อมต่อคลัสเตอร์ที่จัดการแยกกันแบบเพียร์",
+    "เอกสาร",
+    "ชุมชน",
+    "ซอร์สโค้ด"
+  ],
+  [
+    "pl",
+    "Polski",
+    "Połącz klastry, zachowując niezależne zarządzanie każdym z nich.",
+    "Dokumentacja",
+    "Społeczność",
+    "Kod źródłowy"
+  ]
+];
+
+function publishGuides() {
+  const { brand, domain, product, repo, home, paths } = config;
+  const origin = 'https://' + domain;
+  const choices = [
+    {value:'en', label:'English', href:'/' + home.en},
+    {value:'zh-CN', label:'简体中文', href:'/' + home['zh-CN']},
+    ...introductions.map(([value,label]) => ({value,label,href:'/' + value + '/'})),
+  ];
+  const options = esc(JSON.stringify(choices));
+  const alternates = choices.map(({value,href}) =>
+    `<link rel="alternate" hreflang="${value}" href="${origin}${href}"/>`
+  ).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${origin}/${home.en}"/>`;
+  const index = [];
+  for (const {value,href} of choices.slice(0,2)) {
+    const file = join(OUT, href, 'index.html');
+    write(file, readFileSync(file,'utf8')
+      .replace(/<link [^>]*hreflang="[^"]+"[^>]*>/g, '')
+      .replace('</head>', alternates + '\n</head>')
+      .replace(/language-options='[^']*'/g, `language-options='${options}'`));
+    index.push(`- [${brand} (${value})](${origin}${href})`);
+  }
+  for (const [lang, name, description, wiki, community, source] of introductions) {
+    const url = origin + '/' + lang + '/';
+    const links = [
+      {label:wiki + ' · EN', href:'/' + paths.wiki},
+      {label:community + ' · EN', href:'/' + paths.community},
+      {label:source, href:'https://github.com/' + repo},
+    ];
+    const title = brand + ' — ' + description;
+    const summary = `# ${brand} · ${name}\n\n${description}\n\n` +
+      links.map(({label,href}) => `- [${label}](${new URL(href,origin)})`).join('\n') + '\n';
+    index.push(`- [${brand} (${name})](${url}) — ${description}`);
+    for (const file of ['llm.txt','llms.txt']) write(join(OUT,lang,file),summary);
+    write(join(OUT,lang,'index.html'), `<!doctype html>
+<html lang="${lang}" dir="${['ar','fa','ur'].includes(lang)?'rtl':'ltr'}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url}">${alternates}
+<meta property="og:title" content="${esc(title)}"><meta property="og:url" content="${url}">
+<link rel="icon" href="https://brand-assets.re8ch.com/PRODUCTS/${product}/SVG/icon.svg">
+<script defer src="https://brand-assets.re8ch.com/dist/current/re8ch-navigator.js"></script>
+<link rel="stylesheet" href="https://brand-assets.re8ch.com/dist/current/re8ch-footer.css">
+<script defer src="https://brand-assets.re8ch.com/dist/current/re8ch-footer.js"></script>
+<style>
+body{margin:0;background:#f4f7fb;color:#162033;font:16px/1.6 system-ui}
+:root[data-theme=dark] body{background:#0c1220;color:#edf5ff}
+main{width:min(86%,960px);margin:10vh auto}
+h1{font-size:clamp(40px,8vw,88px);line-height:1.1;margin:24px 0}
+p{max-width:32em;font-size:clamp(20px,3vw,32px)}
+main a{display:inline-block;color:inherit;padding:12px 20px;border:1px solid #8999ab80;border-radius:32px;text-decoration:none;margin:4px}
+main a:hover{background:#649bfa30}
+</style></head><body>
+<re8ch-navigator product="${product}" brand="${brand}" locale="${lang}" home-href="/${lang}/" language-mode="available" language-options='${options}' links='${esc(JSON.stringify(links))}'></re8ch-navigator>
+<main><small>RE8CH / ${name}</small><h1>${brand}</h1><p>${esc(description)}</p>
+${links.map(({href,label})=>`<a href="${href}">${label} ↗</a>`).join('')}
+</main><re8ch-footer active-product="${product}" brand-logo="https://brand-assets.re8ch.com/SVG/logo.svg" locale="${lang}"></re8ch-footer></body></html>\n`);
+  }
+  return index.join('\n');
+}
+
 async function main() {
   config = JSON.parse(readFileSync(join(ROOT, 'live.config.json'), 'utf8'));
   rmSync(OUT, { recursive: true, force: true });
@@ -607,9 +825,10 @@ async function main() {
   vendor();
   console.log(`snapshot: ${await liveSnapshot()}`);
   const [wiki, discussions, releases] = [loadWiki(), await loadDiscussions(), await loadReleases()];
-  const urls = [...config.staticPaths, ...buildWiki(wiki), ...buildCommunity(discussions, releases)];
+  const urls = [...introductions.map(([lang]) => lang + "/"), ...config.staticPaths, ...buildWiki(wiki), ...buildCommunity(discussions, releases)];
   write(join(OUT, 'sitemap.xml'), sitemap(urls));
-  write(join(OUT, 'llms.txt'), llms(wiki));
+  const directory = llms(wiki) + '\n## Languages\n' + publishGuides() + '\n';
+  for (const file of ['llm.txt','llms.txt']) write(join(OUT,file),directory);
   write(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: https://${config.domain}/sitemap.xml\n`);
   write(join(OUT, 'CNAME'), `${config.domain}\n`);
   write(join(OUT, 'live.json'), `${JSON.stringify({ generatedAt: NOW.toISOString(), repo: config.repo,
